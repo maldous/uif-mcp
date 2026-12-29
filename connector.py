@@ -29,7 +29,7 @@ from starlette.routing import Route
 
 
 API_VERSION = 1
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
 MAX_BODY = 64 * 1024
 SHUTDOWN_DETAIL = "Operations listener is shutting down"
