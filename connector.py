@@ -193,6 +193,7 @@ _READS = frozenset(
         "search_logs",
         "inspect_error",
         "get_integrations",
+        "get_sentry",
         "get_workflow_results",
         "get_deployment_evidence",
         "get_acceptance",
@@ -450,15 +451,86 @@ _REFRESH_INTERVAL = 10
 _JWKS_TIMEOUT = 3
 
 _PROJECT = dict.fromkeys(
-    ["id", "name", "enrolled", "state", "state_type", "archived", "repository"]
-)
+    [
+        "id",
+        "name",
+        "enrolled",
+        "state",
+        "state_type",
+        "archived",
+        "repository",
+        "membership",
+        "delivery_eligibility",
+        "role",
+        "hold_evidence",
+        "project_links",
+    ]
+) | {
+    "permissions": dict.fromkeys(["linear_project", "linear_issues"]),
+    "monitoring": dict.fromkeys(["linear", "sentry", "deployment"]),
+    "repositories": [None],
+    "hold_count": None,
+    "sentry_projects": [
+        dict.fromkeys(["id", "organization", "slug", "source", "link_id"])
+    ],
+    "deployment_destinations": [dict.fromkeys(["host", "link_id"])],
+    "health": dict.fromkeys(["linear", "linear_updated_at"]),
+}
 _EVENT = dict.fromkeys(
     ["seq", "at", "operation", "stage", "outcome", "level", "release", "attempt"]
 )
-_GAP = dict.fromkeys(["seq", "kind", "first", "last"])
+_GAP = dict.fromkeys(["seq", "kind", "first", "last", "classification"])
 _EVENTS = dict.fromkeys(["next_after", "latest"]) | {
     "items": [_EVENT],
     "gaps": [_GAP],
+}
+_INCIDENT = dict.fromkeys(
+    [
+        "id",
+        "project",
+        "component",
+        "category",
+        "operation",
+        "issue",
+        "first_seen",
+        "last_seen",
+        "release",
+        "evidence_seq",
+        "stage",
+        "outcome",
+        "observations",
+        "state",
+        "severity",
+        "recovered_at",
+    ]
+)
+_INCIDENTS = dict.fromkeys(["state", "after", "armed_at", "truncated"]) | {
+    "items": [_INCIDENT],
+}
+_INCIDENT_INVESTIGATION = {
+    "incident": _INCIDENT,
+    "scope": dict.fromkeys(["environment", "impact"]),
+    "investigation": dict.fromkeys(["root_cause", "destination_recovery"]),
+    "corrective_action": dict.fromkeys(["state", "effect"]),
+    "next_checks": [
+        {
+            "tool": None,
+            "arguments": dict.fromkeys(
+                ["operation", "issue", "project", "view", "correlation", "release"]
+            ),
+        }
+    ],
+    "evidence": dict.fromkeys(
+        [
+            "state",
+            "operation",
+            "linear_issue",
+            "operation_state",
+            "repository",
+            "revision",
+        ]
+    )
+    | {"event": _EVENT},
 }
 _PROJECTIONS = {
     "get_system_status": dict.fromkeys(
@@ -480,11 +552,27 @@ _PROJECTIONS = {
     "list_projects": {
         "state": None,
         "items": [_PROJECT],
+        "coverage": None,
+        "intake_inventory": dict.fromkeys(["state", "checked_at", "observed_at"])
+        | {
+            "changes": dict.fromkeys(
+                [
+                    "added",
+                    "no_longer_visible",
+                    "renamed",
+                    "archived",
+                    "restored",
+                    "issue_read_grant_changed",
+                ]
+            ),
+        },
         "unobserved": [None],
         "truncated": None,
     },
     "get_project_status": _PROJECT,
     "get_health_report": {
+        "incidents": _INCIDENTS,
+        "investigation": _INCIDENT_INVESTIGATION,
         "comparison": None,
         "baseline": dict.fromkeys(
             [
@@ -523,7 +611,15 @@ _PROJECTIONS = {
         ["issue", "operation", "stage", "attempt", "error", "retry_at"]
     ),
     "get_history": dict.fromkeys(
-        ["state", "last_sync", "latest", "retention_days", "archive_state"]
+        [
+            "state",
+            "last_sync",
+            "latest",
+            "retention_days",
+            "archive_state",
+            "gap_total",
+            "next_before_gap",
+        ]
     )
     | {
         "gaps": [_GAP],
@@ -556,7 +652,80 @@ _OPERATOR = {
     },
     "get_integrations": {
         "state": None,
-        "items": [dict.fromkeys(["name", "state", "observed_at"])],
+        "items": [
+            dict.fromkeys(["name", "state", "observed_at"])
+            | {
+                "evidence": {
+                    "projects": [
+                        {
+                            "project": None,
+                            "components": [
+                                dict.fromkeys(
+                                    [
+                                        "id",
+                                        "state",
+                                        "accepted_errors_24h",
+                                        "dropped_errors_24h",
+                                        "last_ingestion_at",
+                                    ]
+                                )
+                            ],
+                        }
+                    ],
+                    "inventory": dict.fromkeys(["state", "reason"]),
+                    "outcomes": dict.fromkeys(["state", "reason", "start", "end"]),
+                    "alerts": dict.fromkeys(
+                        [
+                            "state",
+                            "reason",
+                            "enabled",
+                            "disabled",
+                            "truncated",
+                            "delivery",
+                        ]
+                    ),
+                    "quota": {"state": None},
+                },
+            }
+        ],
+    },
+    "get_sentry": dict.fromkeys(
+        [
+            "state",
+            "project",
+            "view",
+            "period",
+            "observed_at",
+            "next_cursor",
+            "reason",
+        ]
+    )
+    | {
+        "items": [
+            dict.fromkeys(
+                [
+                    "id",
+                    "component",
+                    "issue_id",
+                    "timestamp",
+                    "level",
+                    "environment",
+                    "release",
+                    "correlation",
+                    "version",
+                    "revision",
+                    "created_at",
+                    "released_at",
+                    "state",
+                    "count",
+                    "first_seen",
+                    "last_seen",
+                    "enabled",
+                    "last_triggered",
+                ]
+            )
+            | {"components": [None]}
+        ],
     },
     "get_acceptance": _RESULT
     | {"accepted": None, "items": [dict.fromkeys(["criterion", "state"])]},
