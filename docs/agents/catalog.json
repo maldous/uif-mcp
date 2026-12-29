@@ -1,0 +1,1 @@
+{"schema":1,"repository":"maldous/uif-mcp","role":"uif","policy":"2.1.2","boundary":"This repository belongs to UIF. Retain the current policy and all deployment holds.","guides":{"release":"docs/release.md"}}
